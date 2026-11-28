@@ -115,7 +115,7 @@ put_array(Values) ->
   {_N, Bin} = lists:foldl(fun put_value_accum/2, {0, <<>>}, Values),
   <<?put_int32(byte_size(Bin) + 5), Bin/binary, 0:8>>.
 put_value_accum(Value, {N, Bin}) ->
-  {N + 1, <<Bin/binary, (put_field(bson:utf8(integer_to_list(N)), Value))/binary>>}.
+  {N + 1, <<Bin/binary, (put_field(integer_to_binary(N), Value))/binary>>}.
 
 -spec get_array(binary()) -> {bson:arr(), binary()}.
 % encoded same as document with labels '0', '1', etc. which we ignore
