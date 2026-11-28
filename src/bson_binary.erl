@@ -76,10 +76,18 @@ get_string(<<?get_int32(N), Bin/binary>>) ->
 put_cstring(UBin) -> <<UBin/binary, 0:8>>.
 
 -spec get_cstring(binary()) -> {bson:utf8(), binary()}.
-get_cstring(Bin) -> % list_to_tuple (binary:split (Bin, <<0>>)).
-  {Pos, _Len} = binary:match(Bin, <<0>>), % _Len = 1 but don't match 1 to avoid check
+get_cstring(Bin) ->
+  Pos = cstring_len(Bin, 0),
   <<UBin:Pos/binary, 0:8, Rest/binary>> = Bin,
   {UBin, Rest}.
+
+%% Offset of the terminating 0 byte. cstrings are field names (and regex parts), so they are short and a
+%% plain scan is cheaper than binary:match/2, which sets up a search per call. No terminator: case_clause error.
+cstring_len(Bin, N) ->
+  case Bin of
+    <<_:N/binary, 0:8, _/binary>> -> N;
+    <<_:N/binary, _:8, _/binary>> -> cstring_len(Bin, N + 1)
+  end.
 
 -spec put_document(bson:document()) -> binary().
 put_document(Document) ->
